@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ციფრული ლაბორატორია — მათემატიკა, ისტ და RoboMind</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Noto Sans Georgian -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Noto Sans Georgian', sans-serif;
+            background: linear-gradient(135deg, #f0f4ff 0%, #e6eeff 50%, #f3e8ff 100%);
+            min-height: 100vh;
+            color: #1e293b;
+            user-select: none;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Animations */
+        @keyframes pulse-glow {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px rgba(99, 102, 241, 0.5)); }
+            50% { transform: scale(1.08); filter: drop-shadow(0 0 12px rgba(99, 102, 241, 0.8)); }
+        }
+        .animate-robot {
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .badge-unlocked {
+            animation: pulse-glow 2.5s infinite;
+        }
+        .game-card {
+            backdrop-filter: blur(12px);
+            background: rgba(255, 255, 255, 0.92);
+        }
+        .block-active {
+            ring: 3px solid #f59e0b;
+            transform: scale(1.04);
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.6);
+        }
+    </style>
+</head>
+<body class="pb-12">
+
+    <!-- Top Navigation & Student Profile Header -->
+    <header class="bg-white/95 backdrop-blur-md shadow-sm border-b border-indigo-100 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+            <!-- Brand / School Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center text-white text-xl shadow-md">
+                    <i class="fa-solid fa-atom"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-indigo-700 to-purple-700 leading-tight">
+                        ციფრული ლაბორატორია
+                    </h1>
+                    <p class="text-xs text-slate-500 font-medium">გუბის საჯარო სკოლა • მათემატიკა, ისტ და RoboMind</p>
+                </div>
+            </div>
+
+            <!-- Student Name, Points & Sound Toggle -->
+            <div class="flex flex-wrap items-center gap-3">
+                <!-- Student Name Input -->
+                <div class="flex items-center bg-slate-100 rounded-xl px-3 py-1.5 border border-slate-200 focus-within:border-indigo-400 focus-within:bg-white transition">
+                    <i class="fa-solid fa-user-graduate text-indigo-500 mr-2 text-sm"></i>
+                    <input type="text" id="studentNameInput" placeholder="მოსწავლის სახელი..." 
+                           class="bg-transparent text-sm font-medium text-slate-700 focus:outline-none w-36 sm:w-44"
+                           onchange="saveStudentName()">
+                </div>
+
+                <!-- Score Pill -->
+                <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-800 px-3.5 py-1.5 rounded-xl font-bold text-sm shadow-sm">
+                    <i class="fa-solid fa-star text-amber-500"></i>
+                    <span id="totalScoreDisplay">0</span>
+                    <span class="text-xs font-medium text-amber-600">ქულა</span>
+                </div>
+
+                <!-- Sound Toggle -->
+                <button id="soundToggleBtn" onclick="toggleSound()" title="ხმის ჩართვა/გამორთვა"
+                        class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-600 flex items-center justify-center transition">
+                    <i id="soundIcon" class="fa-solid fa-volume-high"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Badges Bar -->
+        <div class="bg-indigo-50/70 border-t border-indigo-100/80 py-2 px-4">
+            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-indigo-900 flex items-center gap-1.5">
+                    <i class="fa-solid fa-medal text-indigo-600"></i> მიღწევები (ბეიჯები):
+                </span>
+                <div class="flex flex-wrap items-center gap-2" id="badgesContainer">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-7xl mx-auto px-4 pt-6">
+
+        <!-- Game Selector Navigation Tabs -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
+            <button onclick="switchTab('game1')" id="tab-game1"
+                    class="tab-btn flex items-center gap-3 p-4 rounded-2xl border-2 text-left transition-all shadow-sm bg-white border-indigo-600 ring-2 ring-indigo-200">
+                <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl shrink-0">
+                    🧩
+                </div>
+                <div>
+                    <span class="inline-block px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold mb-1">I–IV კლასები</span>
+                    <h2 class="font-bold text-slate-800 text-sm sm:text-base leading-snug">რიცხვებისა და ფიგურების ლაბირინთი</h2>
+                </div>
+            </button>
+
+            <button onclick="switchTab('game2')" id="tab-game2"
+                    class="tab-btn flex items-center gap-3 p-4 rounded-2xl border-2 text-left transition-all shadow-sm bg-white/80 border-transparent hover:border-indigo-300">
+                <div class="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-2xl shrink-0">
+                    🤖
+                </div>
+                <div>
+                    <span class="inline-block px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[11px] font-bold mb-1">V–VI კლასები • RoboMind</span>
+                    <h2 class="font-bold text-slate-800 text-sm sm:text-base leading-snug">ალგორითმული ლაბირინთი</h2>
+                </div>
+            </button>
+
+            <button onclick="switchTab('game3')" id="tab-game3"
+                    class="tab-btn flex items-center gap-3 p-4 rounded-2xl border-2 text-left transition-all shadow-sm bg-white/80 border-transparent hover:border-indigo-300">
+                <div class="w-12 h-12 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center text-2xl shrink-0">
+                    📐
+                </div>
+                <div>
+                    <span class="inline-block px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[11px] font-bold mb-1">VII–VIII კლასები</span>
+                    <h2 class="font-bold text-slate-800 text-sm sm:text-base leading-snug">მათემატიკური დუელი და კოორდინატები</h2>
+                </div>
+            </button>
+        </div>
+
+        <!-- Custom Notification Toast / Message Box (Never using alert()) -->
+        <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-3 transition-all">
+            <span id="toastIcon" class="text-2xl">🎉</span>
+            <div>
+                <h4 id="toastTitle" class="font-bold text-sm">შესანიშნავია!</h4>
+                <p id="toastMsg" class="text-xs text-slate-300 mt-0.5">შენ მოიპოვე ქულები!</p>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- GAME 1: რიცხვებისა და ფიგურების ლაბირინთი (I-IV კლასები)              -->
+        <!-- ===================================================================== -->
+        <section id="section-game1" class="game-card rounded-3xl p-5 sm:p-7 shadow-xl border border-white">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-6">
+                <div>
+                    <h3 class="text-xl sm:text-2xl font-extrabold text-slate-800 flex items-center gap-2">
+                        <span>🧩</span> რიცხვებისა და ფიგურების ლაბირინთი
+                    </h3>
+                    <p class="text-sm text-slate-600 mt-1">
+                        მიიყვანე ვარსკვლავი (⭐) ფინიშამდე (🏆)! ჩაკეტილ კარიბჭეებზე (🔒) უპასუხე მათემატიკურ და გეომეტრიულ კითხვებს.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold text-slate-600">დონე:</span>
+                    <div id="g1LevelButtons" class="flex gap-1.5">
+                        <!-- Level buttons rendered via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Grid Area -->
+                <div class="lg:col-span-7 flex flex-col items-center">
+                    <div class="bg-slate-800 p-3 sm:p-4 rounded-2xl shadow-inner border-4 border-slate-700 w-full max-w-md aspect-square">
+                        <div id="g1Grid" class="grid grid-cols-5 grid-rows-5 gap-2 w-full h-full">
+                            <!-- 5x5 cells rendered via JS -->
+                        </div>
+                    </div>
+
+                    <!-- On-screen Arrow Controls for Tablets & Touch -->
+                    <div class="mt-5 flex flex-col items-center gap-2">
+                        <p class="text-xs text-slate-500 font-medium mb-1">გამოიყენე კლავიატურის ისრები ან ღილაკები:</p>
+                        <button onclick="moveG1(0, -1)" class="w-14 h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-md flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-arrow-up"></i>
+                        </button>
+                        <div class="flex gap-2">
+                            <button onclick="moveG1(-1, 0)" class="w-14 h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-md flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-arrow-left"></i>
+                            </button>
+                            <button onclick="moveG1(0, 1)" class="w-14 h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-md flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-arrow-down"></i>
+                            </button>
+                            <button onclick="moveG1(1, 0)" class="w-14 h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-md flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gate Question / Info Panel -->
+                <div class="lg:col-span-5 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-5 min-h-[320px] flex flex-col justify-between">
+                    <div id="g1InfoDefault">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold" id="g1LevelBadge">დონე 1 / 5</span>
+                            <span class="text-sm font-bold text-emerald-800">ბონუს ვარსკვლავები: <span id="g1StarsCount">0</span></span>
+                        </div>
+                        <h4 class="font-bold text-lg text-slate-800 mb-2" id="g1LevelTitle">პირველი ნაბიჯები</h4>
+                        <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                            გადაადგილდი მწვანე ბილიკებზე. გზად შეგხვდება <strong>მათემატიკური კარიბჭე (🔒)</strong> — მასზე მიახლოებისას გაიხსნება ამოცანა. სწორი პასუხი გახსნის გზას!
+                        </p>
+                        <div class="bg-white rounded-xl p-3.5 border border-emerald-100 space-y-2 text-xs text-slate-700">
+                            <div class="flex items-center gap-2"><span class="text-base">⭐</span> <strong>მოთამაშე</strong> — შენი პერსონაჟი</div>
+                            <div class="flex items-center gap-2"><span class="text-base">🔒</span> <strong>კარიბჭე</strong> — ამოხსენი მაგალითი გასახსნელად</div>
+                            <div class="flex items-center gap-2"><span class="text-base">💎</span> <strong>ბონუსი</strong> — დამატებითი +15 ქულა</div>
+                            <div class="flex items-center gap-2"><span class="text-base">🏆</span> <strong>ფინიში</strong> — დონის დასრულება</div>
+                        </div>
+                    </div>
+
+                    <!-- Active Gate Question Box -->
+                    <div id="g1GateBox" class="hidden bg-white rounded-2xl p-5 border-2 border-amber-400 shadow-lg">
+                        <div class="flex items-center gap-2 text-amber-600 font-bold text-xs uppercase tracking-wider mb-2">
+                            <i class="fa-solid fa-lock"></i> კარიბჭის გამოცანა
+                        </div>
+                        <p id="g1QuestionText" class="text-lg font-extrabold text-slate-800 mb-4 leading-snug">
+                            კითხვა...
+                        </p>
+                        <div id="g1OptionsGrid" class="grid grid-cols-1 gap-2.5">
+                            <!-- Answer buttons -->
+                        </div>
+                        <p id="g1GateFeedback" class="mt-3 text-xs font-bold hidden"></p>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-emerald-200/60 flex justify-between items-center">
+                        <button onclick="initG1Level(g1State.level)" class="text-xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate-right"></i> დონის თავიდან დაწყება
+                        </button>
+                        <span class="text-xs text-slate-500">ბეიჯისთვის: გაიარე 3+ დონე</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- GAME 2: RoboMind: ალგორითმული ლაბირინთი (V-VI კლასები)               -->
+        <!-- ===================================================================== -->
+        <section id="section-game2" class="hidden game-card rounded-3xl p-5 sm:p-7 shadow-xl border border-white">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-6">
+                <div>
+                    <h3 class="text-xl sm:text-2xl font-extrabold text-slate-800 flex items-center gap-2">
+                        <span>🤖</span> RoboMind: ალგორითმული ლაბირინთი
+                    </h3>
+                    <p class="text-sm text-slate-600 mt-1">
+                        შეადგინე ალგორითმი ბლოკებით, შეაგროვე ყველა <strong>ენერგიის კრისტალი (🔋)</strong> და მიიყვანე რობოტი <strong>დროშამდე (🏁)</strong>!
+                    </p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold text-slate-600">მისია:</span>
+                    <div id="g2LevelButtons" class="flex gap-1.5">
+                        <!-- Level buttons rendered via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left: 6x6 Robot Grid -->
+                <div class="lg:col-span-5 flex flex-col items-center">
+                    <div class="bg-slate-900 p-3 rounded-2xl shadow-xl border-4 border-indigo-900/50 w-full max-w-sm aspect-square relative">
+                        <div id="g2Grid" class="grid grid-cols-6 grid-rows-6 gap-1.5 w-full h-full">
+                            <!-- 6x6 cells rendered via JS -->
+                        </div>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between w-full max-w-sm text-xs font-bold text-slate-600 bg-slate-100 px-4 py-2 rounded-xl">
+                        <span>🔋 კრისტალები: <span id="g2CrystalStatus" class="text-indigo-600">0/0</span></span>
+                        <span>ნაბიჯები: <span id="g2StepCounter" class="text-slate-800">0</span></span>
+                    </div>
+                </div>
+
+                <!-- Right: Block Coding Workspace -->
+                <div class="lg:col-span-7 flex flex-col gap-4">
+                    <!-- Command Palette -->
+                    <div class="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-4">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-indigo-800 mb-3 flex items-center gap-1.5">
+                            <i class="fa-solid fa-cubes"></i> ბრძანებების პალიტრა (დააჭირე დასამატებლად):
+                        </h4>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="addG2Command('FORWARD')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-arrow-up"></i> წინ (1 ნაბიჯი)
+                            </button>
+                            <button onclick="addG2Command('LEFT')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-rotate-left"></i> მარცხნივ (90°)
+                            </button>
+                            <button onclick="addG2Command('RIGHT')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-rotate-right"></i> მარჯვნივ (90°)
+                            </button>
+                            <button onclick="addG2Command('LOOP2')" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-1.5 transition" title="გაიმეორებს შემდეგ ბრძანებას 2-ჯერ">
+                                <i class="fa-solid fa-repeat"></i> გაიმეორე 2x
+                            </button>
+                            <button onclick="addG2Command('LOOP3')" class="px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-1.5 transition" title="გაიმეორებს შემდეგ ბრძანებას 3-ჯერ">
+                                <i class="fa-solid fa-repeat"></i> გაიმეორე 3x
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-indigo-700 mt-2">
+                            💡 <strong>მინიშნება:</strong> ბლოკი <code>გაიმეორე 2x / 3x</code> იმეორებს მის მომდევნო ბრძანებას (მაგ: <code>გაიმეორე 3x</code> + <code>წინ</code> = 3 ნაბიჯი წინ!).
+                        </p>
+                    </div>
+
+                    <!-- Program Sequence Area -->
+                    <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-4 min-h-[165px] flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-extrabold text-slate-700 uppercase">შენი პროგრამის კოდი (<span id="g2BlockCount">0</span> ბლოკი):</span>
+                                <button onclick="clearG2Program()" class="text-xs font-bold text-rose-600 hover:text-rose-800 flex items-center gap-1">
+                                    <i class="fa-solid fa-trash-can"></i> გასუფთავება
+                                </button>
+                            </div>
+                            <div id="g2ProgramList" class="flex flex-wrap gap-2 items-center min-h-[80px]">
+                                <span class="text-xs text-slate-400 italic">დაამატე ბრძანებები ზემოთ მოცემული ღილაკებიდან...</span>
+                            </div>
+                        </div>
+
+                        <!-- Execution Controls -->
+                        <div class="flex flex-wrap items-center gap-2.5 pt-3 mt-3 border-t border-slate-200">
+                            <button id="g2RunBtn" onclick="runG2Program()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md flex items-center gap-2 transition">
+                                <i class="fa-solid fa-play"></i> გაშვება (Run)
+                            </button>
+                            <button id="g2StepBtn" onclick="stepG2Program()" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-sm flex items-center gap-2 transition">
+                                <i class="fa-solid fa-forward-step"></i> ნაბიჯ-ნაბიჯ
+                            </button>
+                            <button onclick="resetG2Robot()" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm flex items-center gap-2 transition">
+                                <i class="fa-solid fa-rotate-left"></i> თავიდან
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="g2StatusMessage" class="hidden rounded-xl p-3 text-sm font-bold"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- GAME 3: მათემატიკური დუელი და კოორდინატთა სიბრტყე (VII-VIII კლასები)  -->
+        <!-- ===================================================================== -->
+        <section id="section-game3" class="hidden game-card rounded-3xl p-5 sm:p-7 shadow-xl border border-white">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-6">
+                <div>
+                    <h3 class="text-xl sm:text-2xl font-extrabold text-slate-800 flex items-center gap-2">
+                        <span>📐</span> მათემატიკური დუელი და კოორდინატთა სიბრტყე
+                    </h3>
+                    <p class="text-sm text-slate-600 mt-1">
+                        აირჩიე რეჟიმი: ივარჯიშე ალგებრასა და კვადრატულ ფესვებში ან აღმოაჩინე გემები დეკარტის სიბრტყეზე!
+                    </p>
+                </div>
+
+                <!-- Sub-mode Switcher -->
+                <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                    <button onclick="switchG3Mode('sprint')" id="g3ModeSprintBtn" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-purple-600 text-white shadow-sm transition">
+                        ⚡ მათემატიკური სპრინტი
+                    </button>
+                    <button onclick="switchG3Mode('coords')" id="g3ModeCoordsBtn" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+                        🚢 კოორდინატთა სიბრტყე
+                    </button>
+                </div>
+            </div>
+
+            <!-- MODE A: მათემატიკური სპრინტი (ალგებრა და ფესვები) -->
+            <div id="g3SprintContainer" class="max-w-3xl mx-auto">
+                <!-- Difficulty & Start Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-purple-50 border border-purple-200 rounded-2xl p-4 mb-6">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold text-purple-900">სირთულე:</span>
+                        <select id="g3Difficulty" class="bg-white border border-purple-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700 focus:outline-none">
+                            <option value="easy">მარტივი (წრფივი განტოლებები და ხარისხები)</option>
+                            <option value="medium" selected>საშუალო (კვადრატული ფესვები და ალგებრა)</option>
+                            <option value="hard">რთული (კომბინირებული გამოსახულებები)</option>
+                        </select>
+                    </div>
+                    <button id="g3StartBtn" onclick="startG3Sprint()" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow-md transition flex items-center gap-2">
+                        <i class="fa-solid fa-stopwatch"></i> სპრინტის დაწყება (60 წმ)
+                    </button>
+                </div>
+
+                <!-- Live Stats -->
+                <div class="grid grid-cols-3 gap-3 mb-6">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-3.5 text-center shadow-sm">
+                        <span class="text-xs text-slate-500 font-bold block">დარჩენილი დრო</span>
+                        <span id="g3TimerDisplay" class="text-2xl font-extrabold text-rose-600">60 წმ</span>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-2xl p-3.5 text-center shadow-sm">
+                        <span class="text-xs text-slate-500 font-bold block">სწორი პასუხი</span>
+                        <span id="g3ScoreDisplay" class="text-2xl font-extrabold text-emerald-600">0</span>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-2xl p-3.5 text-center shadow-sm">
+                        <span class="text-xs text-slate-500 font-bold block">სერია (Streak)</span>
+                        <span id="g3StreakDisplay" class="text-2xl font-extrabold text-amber-500">0 🔥</span>
+                    </div>
+                </div>
+
+                <!-- Question Card -->
+                <div class="bg-white border-2 border-purple-100 rounded-3xl p-6 sm:p-8 text-center shadow-lg">
+                    <div id="g3IdleState">
+                        <div class="text-5xl mb-3">🧠</div>
+                        <h4 class="text-lg font-extrabold text-slate-800 mb-2">მზად ხარ 60-წამიანი გამოწვევისთვის?</h4>
+                        <p class="text-sm text-slate-600 max-w-md mx-auto">
+                            ყოველ სწორ პასუხზე გემატება ქულები, ხოლო ზედიზედ 3 სწორ პასუხზე ირთვება ბონუს მამრავლი! შეცდომის შემთხვევაში ნახავ ამოხსნის განმარტებას.
+                        </p>
+                    </div>
+
+                    <div id="g3ActiveState" class="hidden">
+                        <span class="inline-block px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-bold mb-3" id="g3TopicTag">ალგებრა</span>
+                        <div id="g3ProblemText" class="text-2xl sm:text-4xl font-extrabold text-slate-900 my-4 tracking-wide">
+                            √144 + 3² = ?
+                        </div>
+
+                        <form onsubmit="submitG3Answer(event)" class="max-w-xs mx-auto flex gap-2 mt-6">
+                            <input type="number" id="g3AnswerInput" placeholder="პასუხი..." required
+                                   class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-purple-600 focus:outline-none text-center text-lg font-extrabold">
+                            <button type="submit" class="px-5 py-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-md transition">
+                                <i class="fa-solid fa-check"></i>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Step-by-step Explanation Box -->
+                    <div id="g3ExplanationBox" class="hidden mt-5 p-4 rounded-2xl text-left text-sm border"></div>
+                </div>
+            </div>
+
+            <!-- MODE B: კოორდინატთა სიბრტყე — „გემების ჩაძირვა“ -->
+            <div id="g3CoordsContainer" class="hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <!-- Canvas Coordinate Plane -->
+                    <div class="lg:col-span-7 flex flex-col items-center">
+                        <div class="bg-white p-3 rounded-2xl shadow-lg border border-slate-200 w-full max-w-md aspect-square">
+                            <canvas id="coordCanvas" class="w-full h-full rounded-xl cursor-crosshair"></canvas>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-2 text-center">
+                            💡 შეგიძლია პირდაპირ წერტილზე დააწკაპუნო ბადეზე ან შეიყვანო კოორდინატები (X; Y) მარჯვნივ.
+                        </p>
+                    </div>
+
+                    <!-- Radar Control Panel -->
+                    <div class="lg:col-span-5 bg-sky-50/80 border border-sky-200 rounded-2xl p-5 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-extrabold text-lg text-slate-800 flex items-center gap-2">
+                                <span>📡</span> რადარის მართვა
+                            </h4>
+                            <span class="px-3 py-1 rounded-full bg-sky-600 text-white text-xs font-bold">
+                                ნაპოვნია: <span id="g3ShipsFound">0</span> / 4
+                            </span>
+                        </div>
+
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            დეკარტის კოორდინატთა სიბრტყის ოთხივე მეოთხედში დამალულია <strong>4 ციფრული ხომალდი</strong> მთელ კოორდინატებზე <code>[-5; 5]</code> შუალედში. იპოვე ისინი!
+                        </p>
+
+                        <!-- Coordinate Inputs -->
+                        <div class="bg-white p-4 rounded-xl border border-sky-100 shadow-sm">
+                            <div class="grid grid-cols-2 gap-3 mb-3">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 mb-1">X კოორდინატი (აბსცისა):</label>
+                                    <input type="number" id="coordXInput" min="-5" max="5" value="0"
+                                           class="w-full px-3 py-2 rounded-lg border border-slate-300 text-center font-extrabold text-slate-800 focus:border-sky-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 mb-1">Y კოორდინატი (ორდინატა):</label>
+                                    <input type="number" id="coordYInput" min="-5" max="5" value="0"
+                                           class="w-full px-3 py-2 rounded-lg border border-slate-300 text-center font-extrabold text-slate-800 focus:border-sky-500 focus:outline-none">
+                                </div>
+                            </div>
+                            <button onclick="fireRadarPulse()" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-98 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-crosshairs"></i> სიგნალის გაშვება (შემოწმება)
+                            </button>
+                        </div>
+
+                        <!-- Radar Feedback Log -->
+                        <div id="radarFeedback" class="bg-slate-900 text-sky-300 font-mono text-xs p-3.5 rounded-xl min-h-[75px] flex items-center">
+                            > რადარი მზადაა. აირჩიე (X; Y) წერტილი...
+                        </div>
+
+                        <div class="flex justify-between items-center pt-2">
+                            <span class="text-xs font-bold text-slate-600">მცდელობები: <span id="g3RadarShots">0</span></span>
+                            <button onclick="initCoordGame()" class="text-xs font-bold text-sky-700 hover:text-sky-900 flex items-center gap-1">
+                                <i class="fa-solid fa-rotate"></i> ხომალდების თავიდან განლაგება
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /* ==========================================================================
+           1. GLOBAL STATE, AUDIO SYNTH & BADGES SYSTEM (localStorage)
+           ========================================================================== */
+        const STORAGE_KEY = 'gubi_digital_lab_v1';
+        let appState = {
+            studentName: '',
+            score: 0,
+            soundEnabled: true,
+            badges: {
+                mathJunior: false,   // ნორჩი მათემატიკოსი
+                roboMaster: false,   // RoboMind ოსტატი
+                algebraChamp: false, // ალგებრის ჩემპიონი
+                coordExplorer: false // კოორდინატების მკვლევარი
+            },
+            g1CompletedLevels: []
+        };
+
+        const BADGE_DEFS = [
+            { id: 'mathJunior', title: 'ნორჩი მათემატიკოსი', icon: '🧩', desc: 'გაიარე 3+ დონე ლაბირინთში' },
+            { id: 'roboMaster', title: 'RoboMind ოსტატი', icon: '🤖', desc: 'შეასრულე RoboMind მისია' },
+            { id: 'algebraChamp', title: 'ალგებრის ჩემპიონი', icon: '⚡', desc: 'დააგროვე 5+ სწორი პასუხი სპრინტში' },
+            { id: 'coordExplorer', title: 'კოორდინატების მკვლევარი', icon: '🧭', desc: 'იპოვე ოთხივე ხომალდი სიბრტყეზე' }
+        ];
+
+        // Web Audio API Synthesizer (No external files needed)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(type) {
+            if (!appState.soundEnabled) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'step') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(360, now);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            } else if (type === 'success') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.setValueAtTime(659.25, now + 0.1);
+                osc.frequency.setValueAtTime(783.99, now + 0.2);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } else if (type === 'error') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.linearRampToValueAtTime(120, now + 0.25);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } else if (type === 'coin') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, now);
+                osc.frequency.setValueAtTime(1174.66, now + 0.07);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                osc.start(now);
+                osc.stop(now + 0.22);
+            }
+        }
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    appState = { ...appState, ...parsed, badges: { ...appState.badges, ...(parsed.badges || {}) } };
+                }
+            } catch (e) { console.warn('Storage load error', e); }
+            document.getElementById('studentNameInput').value = appState.studentName || '';
+            updateScoreAndBadgesUI();
+            updateSoundIcon();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) { console.warn('Storage save error', e); }
+        }
+
+        function saveStudentName() {
+            appState.studentName = document.getElementById('studentNameInput').value.trim();
+            saveState();
+            if (appState.studentName) {
+                showToast('👋', `გამარჯობა, ${appState.studentName}!`, 'წარმატებებს გისურვებთ ციფრულ ლაბორატორიაში.');
+            }
+        }
+
+        function toggleSound() {
+            appState.soundEnabled = !appState.soundEnabled;
+            updateSoundIcon();
+            saveState();
+        }
+
+        function updateSoundIcon() {
+            const icon = document.getElementById('soundIcon');
+            icon.className = appState.soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark text-rose-500';
+        }
+
+        function addPoints(pts, reason) {
+            appState.score += pts;
+            saveState();
+            updateScoreAndBadgesUI();
+            if (reason) showToast('⭐', `+${pts} ქულა!`, reason);
+        }
+
+        function unlockBadge(badgeId) {
+            if (!appState.badges[badgeId]) {
+                appState.badges[badgeId] = true;
+                saveState();
+                updateScoreAndBadgesUI();
+                const def = BADGE_DEFS.find(b => b.id === badgeId);
+                playTone('success');
+                setTimeout(() => {
+                    showToast(def.icon, `ახალი ბეიჯი: ${def.title}!`, def.desc);
+                }, 400);
+            }
+        }
+
+        function updateScoreAndBadgesUI() {
+            document.getElementById('totalScoreDisplay').textContent = appState.score;
+            const container = document.getElementById('badgesContainer');
+            container.innerHTML = BADGE_DEFS.map(b => {
+                const unlocked = appState.badges[b.id];
+                return `
+                    <div title="${b.desc}" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold transition ${
+                        unlocked 
+                        ? 'bg-white border-amber-400 text-slate-800 shadow-sm badge-unlocked' 
+                        : 'bg-slate-200/60 border-slate-300 text-slate-400 grayscale'
+                    }">
+                        <span>${b.icon}</span>
+                        <span>${b.title}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        let toastTimeout;
+        function showToast(icon, title, msg) {
+            const banner = document.getElementById('toastBanner');
+            document.getElementById('toastIcon').textContent = icon;
+            document.getElementById('toastTitle').textContent = title;
+            document.getElementById('toastMsg').textContent = msg;
+            banner.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => banner.classList.add('hidden'), 3500);
+        }
+
+        function switchTab(tabId) {
+            ['game1', 'game2', 'game3'].forEach(id => {
+                document.getElementById(`section-${id}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${id}`);
+                btn.classList.remove('border-indigo-600', 'ring-2', 'ring-indigo-200', 'bg-white');
+                btn.classList.add('border-transparent', 'bg-white/80');
+            });
+            document.getElementById(`section-${tabId}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            activeBtn.classList.remove('border-transparent', 'bg-white/80');
+            activeBtn.classList.add('border-indigo-600', 'ring-2', 'ring-indigo-200', 'bg-white');
+
+            if (tabId === 'game3' && !document.getElementById('g3CoordsContainer').classList.contains('hidden')) {
+                drawCoordCanvas();
+            }
+        }
+
+        /* ==========================================================================
+           2. GAME 1: რიცხვებისა და ფიგურების ლაბირინთი (I–IV კლასები)
+           ========================================================================== */
+        // Legend: S=Start, E=End, .=Path, #=Wall, G=Gate, B=Bonus Gem
+        const G1_LEVELS = [
+            {
+                title: 'დონე 1: პირველი ნაბიჯები',
+                map: [
+                    ['S', '.', '#', 'B', '.'],
+                    ['#', '.', '#', '.', '#'],
+                    ['.', '.', 'G', '.', '.'],
+                    ['.', '#', '#', '#', '.'],
+                    ['.', '.', '.', 'G', 'E']
+                ],
+                gates: {
+                    '2,2': { q: 'რამდენია 14 + 18?', opts: ['22', '32', '42'], ans: '32' },
+                    '3,4': { q: 'რომელია ლუწი რიცხვი?', opts: ['17', '24', '31'], ans: '24' }
+                }
+            },
+            {
+                title: 'დონე 2: გეომეტრიული ფიგურები',
+                map: [
+                    ['S', '.', '.', '#', 'B'],
+                    ['#', '#', 'G', '#', '.'],
+                    ['B', '.', '.', '.', '.'],
+                    ['.', '#', '#', 'G', '#'],
+                    ['.', '.', '.', '.', 'E']
+                ],
+                gates: {
+                    '2,1': { q: 'რამდენი გვერდი აქვს სამკუთხედს?', opts: ['3', '4', '5'], ans: '3' },
+                    '3,3': { q: 'რომელ ფიგურას აქვს 4 ტოლი გვერდი და 4 მართი კუთხე?', opts: ['მართკუთხედი', 'კვადრატი', 'წრე'], ans: 'კვადრატი' }
+                }
+            },
+            {
+                title: 'დონე 3: გამრავლების ტაბულა',
+                map: [
+                    ['.', '.', 'G', '.', 'B'],
+                    ['.', '#', '#', '#', '.'],
+                    ['S', '.', '#', 'G', '.'],
+                    ['#', '.', '.', '.', '#'],
+                    ['B', '#', '.', '.', 'E']
+                ],
+                gates: {
+                    '2,0': { q: 'რამდენია 6 × 7?', opts: ['36', '42', '48'], ans: '42' },
+                    '3,2': { q: 'რამდენია 8 × 4?', opts: ['32', '24', '36'], ans: '32' }
+                }
+            },
+            {
+                title: 'დონე 4: უცნობი შესაკრები',
+                map: [
+                    ['S', 'G', '.', '.', 'B'],
+                    ['#', '#', '#', '.', '#'],
+                    ['B', '.', 'G', '.', '.'],
+                    ['.', '#', '#', '#', '.'],
+                    ['.', '.', 'G', '.', 'E']
+                ],
+                gates: {
+                    '1,0': { q: 'იპოვე უცნობი რიცხვი: 25 + ? = 60', opts: ['35', '45', '25'], ans: '35' },
+                    '2,2': { q: 'რამდენი წუთია 1 საათსა და 15 წუთში?', opts: ['65 წთ', '75 წთ', '85 წთ'], ans: '75 წთ' },
+                    '2,4': { q: 'რამდენია 100 - 37?', opts: ['73', '63', '67'], ans: '63' }
+                }
+            },
+            {
+                title: 'დონე 5: დიდი გამოცდა',
+                map: [
+                    ['B', '.', 'G', '.', '#'],
+                    ['.', '#', '#', '.', 'B'],
+                    ['.', 'G', 'S', '.', '.'],
+                    ['.', '#', '#', 'G', '#'],
+                    ['.', '.', '.', '.', 'E']
+                ],
+                gates: {
+                    '2,0': { q: 'რამდენია 9 × 9 - 11?', opts: ['70', '80', '60'], ans: '70' },
+                    '1,2': { q: 'კვადრატის გვერდია 5 სმ. რამდენია მისი პერიმეტრი?', opts: ['10 სმ', '20 სმ', '25 სმ'], ans: '20 სმ' },
+                    '3,3': { q: 'რომელი რიცხვია 48-ის ნახევარი?', opts: ['22', '24', '26'], ans: '24' }
+                }
+            }
+        ];
+
+        let g1State = {
+            level: 0,
+            player: { x: 0, y: 0 },
+            grid: [],
+            activeGate: null,
+            starsCollected: 0
+        };
+
+        function initG1Level(levelIdx) {
+            g1State.level = levelIdx;
+            g1State.activeGate = null;
+            g1State.starsCollected = 0;
+            const lvl = G1_LEVELS[levelIdx];
+            g1State.grid = lvl.map.map(row => [...row]);
+
+            for (let y = 0; y < 5; y++) {
+                for (let x = 0; x < 5; x++) {
+                    if (g1State.grid[y][x] === 'S') {
+                        g1State.player = { x, y };
+                        g1State.grid[y][x] = '.';
+                    }
+                }
+            }
+
+            document.getElementById('g1LevelBadge').textContent = `დონე ${levelIdx + 1} / ${G1_LEVELS.length}`;
+            document.getElementById('g1LevelTitle').textContent = lvl.title;
+            document.getElementById('g1StarsCount').textContent = '0';
+            document.getElementById('g1GateBox').classList.add('hidden');
+            document.getElementById('g1InfoDefault').classList.remove('hidden');
+
+            renderG1LevelButtons();
+            renderG1Grid();
+        }
+
+        function renderG1LevelButtons() {
+            const container = document.getElementById('g1LevelButtons');
+            container.innerHTML = G1_LEVELS.map((_, idx) => {
+                const isCurrent = idx === g1State.level;
+                const isDone = appState.g1CompletedLevels.includes(idx);
+                return `
+                    <button onclick="initG1Level(${idx})" class="w-8 h-8 rounded-lg font-bold text-xs transition flex items-center justify-center ${
+                        isCurrent ? 'bg-emerald-600 text-white shadow-md scale-105' :
+                        isDone ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' :
+                        'bg-slate-200 text-slate-600 hover:bg-slate-300'
+                    }">${idx + 1}</button>
+                `;
+            }).join('');
+        }
+
+        function renderG1Grid() {
+            const container = document.getElementById('g1Grid');
+            let html = '';
+            for (let y = 0; y < 5; y++) {
+                for (let x = 0; x < 5; x++) {
+                    const cell = g1State.grid[y][x];
+                    const isPlayer = g1State.player.x === x && g1State.player.y === y;
+                    let cellClass = 'bg-emerald-100/90 border-emerald-300';
+                    let content = '';
+
+                    if (cell === '#') {
+                        cellClass = 'bg-slate-700 border-slate-600 shadow-inner';
+                        content = '<span class="opacity-40 text-xs">🧱</span>';
+                    } else if (cell === 'G') {
+                        cellClass = 'bg-amber-100 border-amber-400 animate-pulse';
+                        content = '<span class="text-2xl">🔒</span>';
+                    } else if (cell === 'B') {
+                        content = '<span class="text-2xl">💎</span>';
+                    } else if (cell === 'E') {
+                        cellClass = 'bg-yellow-100 border-yellow-400';
+                        content = '<span class="text-2xl sm:text-3xl">🏆</span>';
+                    }
+
+                    if (isPlayer) {
+                        content = '<span class="text-2xl sm:text-3xl drop-shadow-md transform scale-110 transition">⭐</span>';
+                    }
+
+                    html += `<div class="rounded-xl border-2 flex items-center justify-center select-none transition-all ${cellClass}">${content}</div>`;
+                }
+            }
+            container.innerHTML = html;
+        }
+
+        function moveG1(dx, dy) {
+            if (g1State.activeGate) return; // Wait until gate question is answered
+            const nx = g1State.player.x + dx;
+            const ny = g1State.player.y + dy;
+            if (nx < 0 || nx >= 5 || ny < 0 || ny >= 5) return;
+
+            const targetCell = g1State.grid[ny][nx];
+            if (targetCell === '#') {
+                playTone('error');
+                return;
+            }
+
+            if (targetCell === 'G') {
+                openG1Gate(nx, ny);
+                return;
+            }
+
+            g1State.player = { x: nx, y: ny };
+            playTone('step');
+
+            if (targetCell === 'B') {
+                g1State.grid[ny][nx] = '.';
+                g1State.starsCollected++;
+                document.getElementById('g1StarsCount').textContent = g1State.starsCollected;
+                playTone('coin');
+                addPoints(15, 'ბონუს კრისტალი მოპოვებულია!');
+            } else if (targetCell === 'E') {
+                playTone('success');
+                if (!appState.g1CompletedLevels.includes(g1State.level)) {
+                    appState.g1CompletedLevels.push(g1State.level);
+                }
+                addPoints(40, `${G1_LEVELS[g1State.level].title} წარმატებით დასრულდა!`);
+                if (appState.g1CompletedLevels.length >= 3) {
+                    unlockBadge('mathJunior');
+                }
+                renderG1Grid();
+                setTimeout(() => {
+                    const next = (g1State.level + 1) % G1_LEVELS.length;
+                    initG1Level(next);
+                }, 1100);
+                return;
+            }
+
+            renderG1Grid();
+        }
+
+        function openG1Gate(gx, gy) {
+            const key = `${gx},${gy}`;
+            const gateData = G1_LEVELS[g1State.level].gates[key];
+            if (!gateData) return;
+
+            g1State.activeGate = { x: gx, y: gy, data: gateData };
+            document.getElementById('g1InfoDefault').classList.add('hidden');
+            const box = document.getElementById('g1GateBox');
+            box.classList.remove('hidden');
+            document.getElementById('g1QuestionText').textContent = gateData.q;
+            const feedback = document.getElementById('g1GateFeedback');
+            feedback.classList.add('hidden');
+
+            const optsGrid = document.getElementById('g1OptionsGrid');
+            optsGrid.innerHTML = gateData.opts.map(opt => `
+                <button onclick="answerG1Gate('${opt}')" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-indigo-600 hover:text-white font-bold text-slate-800 text-sm border border-slate-200 transition text-left flex items-center justify-between">
+                    <span>${opt}</span>
+                    <i class="fa-solid fa-chevron-right text-xs opacity-60"></i>
+                </button>
+            `).join('');
+        }
+
+        function answerG1Gate(selected) {
+            if (!g1State.activeGate) return;
+            const { x, y, data } = g1State.activeGate;
+            const feedback = document.getElementById('g1GateFeedback');
+            feedback.classList.remove('hidden');
+
+            if (selected === data.ans) {
+                playTone('success');
+                feedback.className = 'mt-3 text-xs font-bold text-emerald-600';
+                feedback.textContent = '✅ სწორია! კარიბჭე გაიხსნა!';
+                g1State.grid[y][x] = '.';
+                g1State.player = { x, y };
+                addPoints(20, 'კარიბჭის ამოცანა ამოხსნილია!');
+                setTimeout(() => {
+                    g1State.activeGate = null;
+                    document.getElementById('g1GateBox').classList.add('hidden');
+                    document.getElementById('g1InfoDefault').classList.remove('hidden');
+                    renderG1Grid();
+                }, 650);
+            } else {
+                playTone('error');
+                feedback.className = 'mt-3 text-xs font-bold text-rose-600';
+                feedback.textContent = '❌ არასწორია, კიდევ სცადე!';
+            }
+        }
+
+        // Keyboard arrow support for Game 1
+        window.addEventListener('keydown', (e) => {
+            if (document.getElementById('section-game1').classList.contains('hidden')) return;
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                e.preventDefault();
+                if (e.key === 'ArrowUp') moveG1(0, -1);
+                if (e.key === 'ArrowDown') moveG1(0, 1);
+                if (e.key === 'ArrowLeft') moveG1(-1, 0);
+                if (e.key === 'ArrowRight') moveG1(1, 0);
+            }
+        });
+
+        /* ==========================================================================
+           3. GAME 2: RoboMind: ალგორითმული ლაბირინთი (V–VI კლასები)
+           ========================================================================== */
+        // Directions: 0=Up, 1=Right, 2=Down, 3=Left
+        const G2_LEVELS = [
+            {
+                name: 'მისია 1: სწორი ხაზი',
+                start: { x: 1, y: 4, dir: 0 },
+                grid: [
+                    ['#','#','#','#','#','#'],
+                    ['#','.','.','F','.','#'],
+                    ['#','.','#','C','#','#'],
+                    ['#','.','#','C','#','#'],
+                    ['#','.','#','.','#','#'],
+                    ['#','#','#','#','#','#']
+                ]
+                // Wait, let's make sure path from (1,4) to (3,1) is clear!
+            },
+            {
+                name: 'მისია 2: მოსახვევი და ციკლი',
+                start: { x: 1, y: 4, dir: 1 },
+                grid: [
+                    ['#','#','#','#','#','#'],
+                    ['#','.','.','.','F','#'],
+                    ['#','#','#','#','C','#'],
+                    ['#','.','.','.','C','#'],
+                    ['#','.','C','C','.','#'],
+                    ['#','#','#','#','#','#']
+                ]
+            },
+            {
+                name: 'მისია 3: კიბის საფეხურები',
+                start: { x: 0, y: 5, dir: 0 },
+                grid: [
+                    ['.','.','.','.','C','F'],
+                    ['.','.','.','C','.','#'],
+                    ['.','.','C','.','#','#'],
+                    ['.','C','.','#','#','#'],
+                    ['.','.','#','#','#','#'],
+                    ['.','#','#','#','#','#']
+                ]
+            },
+            {
+                name: 'მისია 4: სპირალი',
+                start: { x: 0, y: 0, dir: 1 },
+                grid: [
+                    ['.','C','C','C','.','#'],
+                    ['#','#','#','#','C','#'],
+                    ['#','F','C','.','C','#'],
+                    ['#','#','#','#','C','#'],
+                    ['.','.','.','.','.','#'],
+                    ['#','#','#','#','#','#']
+                ]
+            },
+            {
+                name: 'მისია 5: RoboMind ოსტატი',
+                start: { x: 0, y: 4, dir: 1 },
+                grid: [
+                    ['#','.','C','C','F','#'],
+                    ['#','.','#','#','#','#'],
+                    ['#','C','C','.','.','#'],
+                    ['#','#','#','#','.','#'],
+                    ['.','.','C','.','.','#'],
+                    ['#','#','#','#','#','#']
+                ]
+            }
+        ];
+
+        // Fix Mission 1 clean path:
+        G2_LEVELS[0].grid = [
+            ['#','#','#','#','#','#'],
+            ['#','.','.','F','.','#'],
+            ['#','.','#','C','#','#'],
+            ['#','.','.','C','#','#'],
+            ['#','.','#','.','#','#'],
+            ['#','#','#','#','#','#']
+        ];
+        G2_LEVELS[0].start = { x: 3, y: 4, dir: 0 };
+
+        let g2State = {
+            level: 0,
+            robot: { x: 0, y: 0, dir: 0 },
+            grid: [],
+            program: [], // Array of 'FORWARD', 'LEFT', 'RIGHT', 'LOOP2', 'LOOP3'
+            isRunning: false,
+            execQueue: [],
+            execIndex: 0,
+            collectedCrystals: 0,
+            totalCrystals: 0,
+            stepsTaken: 0,
+            timer: null
+        };
+
+        function initG2Level(idx) {
+            clearInterval(g2State.timer);
+            g2State.isRunning = false;
+            g2State.level = idx;
+            g2State.program = [];
+            renderG2LevelButtons();
+            resetG2Robot();
+            renderG2Program();
+        }
+
+        function resetG2Robot() {
+            clearInterval(g2State.timer);
+            g2State.isRunning = false;
+            g2State.execQueue = [];
+            g2State.execIndex = 0;
+            g2State.collectedCrystals = 0;
+            g2State.stepsTaken = 0;
+
+            const lvl = G2_LEVELS[g2State.level];
+            g2State.robot = { ...lvl.start };
+            g2State.grid = lvl.grid.map(r => [...r]);
+
+            let count = 0;
+            g2State.grid.forEach(r => r.forEach(c => { if (c === 'C') count++; }));
+            g2State.totalCrystals = count;
+
+            document.getElementById('g2CrystalStatus').textContent = `0/${count}`;
+            document.getElementById('g2StepCounter').textContent = '0';
+            document.getElementById('g2StatusMessage').classList.add('hidden');
+            renderG2Program();
+            renderG2Grid();
+        }
+
+        function renderG2LevelButtons() {
+            const container = document.getElementById('g2LevelButtons');
+            container.innerHTML = G2_LEVELS.map((_, idx) => `
+                <button onclick="initG2Level(${idx})" class="w-8 h-8 rounded-lg font-bold text-xs transition ${
+                    idx === g2State.level ? 'bg-indigo-600 text-white shadow-md' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+                }">${idx + 1}</button>
+            `).join('');
+        }
+
+        function renderG2Grid() {
+            const container = document.getElementById('g2Grid');
+            const rotations = ['rotate(0deg)', 'rotate(90deg)', 'rotate(180deg)', 'rotate(270deg)'];
+            let html = '';
+            for (let y = 0; y < 6; y++) {
+                for (let x = 0; x < 6; x++) {
+                    const cell = g2State.grid[y][x];
+                    const isRobot = g2State.robot.x === x && g2State.robot.y === y;
+                    let cls = 'bg-slate-800 border-slate-700';
+                    let content = '';
+
+                    if (cell === '#') {
+                        cls = 'bg-slate-950 border-slate-800';
+                        content = '<span class="text-xs opacity-40">🪨</span>';
+                    } else if (cell === 'C') {
+                        content = '<span class="text-xl animate-bounce">🔋</span>';
+                    } else if (cell === 'F') {
+                        cls = 'bg-emerald-950/80 border-emerald-500/50';
+                        content = '<span class="text-xl">🏁</span>';
+                    }
+
+                    if (isRobot) {
+                        content = `<div class="text-2xl sm:text-3xl animate-robot" style="transform: ${rotations[g2State.robot.dir]}">🤖</div>`;
+                    }
+                    html += `<div class="rounded-lg border flex items-center justify-center ${cls}">${content}</div>`;
+                }
+            }
+            container.innerHTML = html;
+        }
+
+        function addG2Command(cmd) {
+            if (g2State.isRunning) return;
+            if (g2State.program.length >= 18) {
+                showToast('⚠️', 'ლიმიტი ამოიწურა', 'მაქსიმუმ 18 ბლოკის გამოყენება შეგიძლია. სცადე ციკლები!');
+                return;
+            }
+            g2State.program.push(cmd);
+            playTone('step');
+            renderG2Program();
+        }
+
+        function removeG2Command(index) {
+            if (g2State.isRunning) return;
+            g2State.program.splice(index, 1);
+            renderG2Program();
+        }
+
+        function clearG2Program() {
+            if (g2State.isRunning) return;
+            g2State.program = [];
+            resetG2Robot();
+        }
+
+        function renderG2Program(activeProgramIdx = -1) {
+            const list = document.getElementById('g2ProgramList');
+            document.getElementById('g2BlockCount').textContent = g2State.program.length;
+
+            if (g2State.program.length === 0) {
+                list.innerHTML = '<span class="text-xs text-slate-400 italic">დაამატე ბრძანებები ზემოთ მოცემული ღილაკებიდან...</span>';
+                return;
+            }
+
+            const labels = {
+                FORWARD: { text: 'წინ', icon: 'fa-arrow-up', cls: 'bg-blue-600' },
+                LEFT: { text: 'მარცხნივ', icon: 'fa-rotate-left', cls: 'bg-amber-500' },
+                RIGHT: { text: 'მარჯვნივ', icon: 'fa-rotate-right', cls: 'bg-amber-500' },
+                LOOP2: { text: '2x', icon: 'fa-repeat', cls: 'bg-purple-600' },
+                LOOP3: { text: '3x', icon: 'fa-repeat', cls: 'bg-purple-700' }
+            };
+
+            list.innerHTML = g2State.program.map((cmd, idx) => {
+                const info = labels[cmd];
+                const activeCls = idx === activeProgramIdx ? 'block-active ring-4 ring-amber-400' : '';
+                return `
+                    <div onclick="removeG2Command(${idx})" title="დააჭირე წასაშლელად"
+                         class="cursor-pointer px-3 py-1.5 rounded-lg text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition ${info.cls} ${activeCls}">
+                        <span class="opacity-60 text-[10px]">${idx + 1}.</span>
+                        <i class="fa-solid ${info.icon}"></i>
+                        <span>${info.text}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function buildG2ExecutionQueue() {
+            const queue = [];
+            for (let i = 0; i < g2State.program.length; i++) {
+                const cmd = g2State.program[i];
+                if (cmd === 'LOOP2' || cmd === 'LOOP3') {
+                    const count = cmd === 'LOOP2' ? 2 : 3;
+                    const nextCmd = g2State.program[i + 1];
+                    if (nextCmd && nextCmd !== 'LOOP2' && nextCmd !== 'LOOP3') {
+                        for (let k = 0; k < count; k++) {
+                            queue.push({ action: nextCmd, sourceIdx: i + 1 });
+                        }
+                        i++; // Skip next command since it was expanded
+                    }
+                } else {
+                    queue.push({ action: cmd, sourceIdx: i });
+                }
+            }
+            return queue;
+        }
+
+        function executeSingleG2Step() {
+            if (g2State.execIndex >= g2State.execQueue.length) {
+                finishG2Execution();
+                return false;
+            }
+
+            const step = g2State.execQueue[g2State.execIndex];
+            renderG2Program(step.sourceIdx);
+            g2State.stepsTaken++;
+            document.getElementById('g2StepCounter').textContent = g2State.stepsTaken;
+
+            if (step.action === 'LEFT') {
+                g2State.robot.dir = (g2State.robot.dir + 3) % 4;
+                playTone('step');
+            } else if (step.action === 'RIGHT') {
+                g2State.robot.dir = (g2State.robot.dir + 1) % 4;
+                playTone('step');
+            } else if (step.action === 'FORWARD') {
+                const dirs = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
+                const nx = g2State.robot.x + dirs[g2State.robot.dir].x;
+                const ny = g2State.robot.y + dirs[g2State.robot.dir].y;
+
+                if (nx < 0 || nx >= 6 || ny < 0 || ny >= 6 || g2State.grid[ny][nx] === '#') {
+                    playTone('error');
+                    showG2Status('error', '💥 რობოტი დაეჯახა დაბრკოლებას! შეამოწმე მობრუნების მიმართულება.');
+                    clearInterval(g2State.timer);
+                    g2State.isRunning = false;
+                    return false;
+                }
+
+                g2State.robot.x = nx;
+                g2State.robot.y = ny;
+                playTone('step');
+
+                if (g2State.grid[ny][nx] === 'C') {
+                    g2State.grid[ny][nx] = '.';
+                    g2State.collectedCrystals++;
+                    document.getElementById('g2CrystalStatus').textContent = `${g2State.collectedCrystals}/${g2State.totalCrystals}`;
+                    playTone('coin');
+                }
+            }
+
+            renderG2Grid();
+            g2State.execIndex++;
+
+            if (g2State.execIndex >= g2State.execQueue.length) {
+                setTimeout(finishG2Execution, 350);
+                return false;
+            }
+            return true;
+        }
+
+        function finishG2Execution() {
+            clearInterval(g2State.timer);
+            g2State.isRunning = false;
+            renderG2Program(-1);
+
+            const cell = g2State.grid[g2State.robot.y][g2State.robot.x];
+            if (cell === 'F' && g2State.collectedCrystals === g2State.totalCrystals) {
+                playTone('success');
+                showG2Status('success', `🎉 მისია შესრულებულია! რობოტმა შეაგროვა ყველა კრისტალი და მიაღწია ფინიშს!`);
+                addPoints(50, `${G2_LEVELS[g2State.level].name} შესრულებულია!`);
+                unlockBadge('roboMaster');
+            } else if (cell === 'F') {
+                playTone('error');
+                showG2Status('warn', `⚠️ ფინიშზე მიხვედი, მაგრამ კრისტალები (${g2State.collectedCrystals}/${g2State.totalCrystals}) გამოგრჩა!`);
+            } else {
+                playTone('error');
+                showG2Status('warn', '🤔 პროგრამა დასრულდა, მაგრამ რობოტი ფინიშამდე (🏁) ვერ მივიდა.');
+            }
+        }
+
+        function runG2Program() {
+            if (g2State.isRunning) return;
+            if (g2State.program.length === 0) {
+                showG2Status('warn', 'ჯერ დაამატე ბრძანებები პროგრამაში!');
+                return;
+            }
+            resetG2Robot();
+            g2State.execQueue = buildG2ExecutionQueue();
+            g2State.isRunning = true;
+
+            executeSingleG2Step();
+            if (g2State.isRunning) {
+                g2State.timer = setInterval(() => {
+                    if (!executeSingleG2Step()) clearInterval(g2State.timer);
+                }, 480);
+            }
+        }
+
+        function stepG2Program() {
+            if (g2State.program.length === 0) return;
+            if (g2State.execQueue.length === 0 || g2State.execIndex >= g2State.execQueue.length) {
+                resetG2Robot();
+                g2State.execQueue = buildG2ExecutionQueue();
+            }
+            executeSingleG2Step();
+        }
+
+        function showG2Status(type, msg) {
+            const box = document.getElementById('g2StatusMessage');
+            box.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800', 'bg-amber-100', 'text-amber-800');
+            if (type === 'success') box.classList.add('bg-emerald-100', 'text-emerald-800');
+            else if (type === 'error') box.classList.add('bg-rose-100', 'text-rose-800');
+            else box.classList.add('bg-amber-100', 'text-amber-800');
+            box.textContent = msg;
+        }
+
+        /* ==========================================================================
+           4. GAME 3: მათემატიკური დუელი და კოორდინატთა სიბრტყე (VII–VIII კლასები)
+           ========================================================================== */
+        function switchG3Mode(mode) {
+            const sprintBtn = document.getElementById('g3ModeSprintBtn');
+            const coordsBtn = document.getElementById('g3ModeCoordsBtn');
+            if (mode === 'sprint') {
+                document.getElementById('g3SprintContainer').classList.remove('hidden');
+                document.getElementById('g3CoordsContainer').classList.add('hidden');
+                sprintBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-purple-600 text-white shadow-sm transition';
+                coordsBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+            } else {
+                document.getElementById('g3SprintContainer').classList.add('hidden');
+                document.getElementById('g3CoordsContainer').classList.remove('hidden');
+                coordsBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-sky-600 text-white shadow-sm transition';
+                sprintBtn.className = 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+                drawCoordCanvas();
+            }
+        }
+
+        // --- MODE A: Algebra & Roots Sprint ---
+        let g3Sprint = {
+            active: false,
+            timeLeft: 60,
+            correctCount: 0,
+            streak: 0,
+            currentProblem: null,
+            timer: null
+        };
+
+        function generateAlgebraProblem(diff) {
+            const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+            if (diff === 'easy') {
+                const type = rand(1, 2);
+                if (type === 1) {
+                    const x = rand(2, 12);
+                    const a = rand(2, 6);
+                    const b = rand(1, 15);
+                    const c = a * x + b;
+                    return {
+                        tag: 'წრფივი განტოლება',
+                        q: `${a}x + ${b} = ${c}   (იპოვე x)`,
+                        ans: x,
+                        hint: `${a}x = ${c} - ${b} ⇒ ${a}x = ${c - b} ⇒ x = ${c - b} / ${a} = ${x}`
+                    };
+                } else {
+                    const base = rand(2, 11);
+                    const add = rand(5, 25);
+                    return {
+                        tag: 'ხარისხი',
+                        q: `${base}² + ${add} = ?`,
+                        ans: base * base + add,
+                        hint: `${base}² = ${base} × ${base} = ${base * base}, შემდეგ ${base * base} + ${add} = ${base * base + add}`
+                    };
+                }
+            } else if (diff === 'medium') {
+                const roots = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+                const r1 = roots[rand(0, roots.length - 1)];
+                const r2 = roots[rand(0, 7)];
+                const isAdd = Math.random() > 0.4;
+                const ans = isAdd ? r1 + r2 : r1 - r2;
+                return {
+                    tag: 'კვადრატული ფესვები',
+                    q: `√${r1 * r1} ${isAdd ? '+' : '-'} √${r2 * r2} = ?`,
+                    ans: ans,
+                    hint: `√${r1 * r1} = ${r1} და √${r2 * r2} = ${r2}, ამიტომ ${r1} ${isAdd ? '+' : '-'} ${r2} = ${ans}`
+                };
+            } else {
+                const x = rand(3, 9);
+                const k = rand(2, 5);
+                const r = rand(4, 10);
+                // Solve: k * x - r = ans_val, or simplify expression for x
+                const val = k * (x + 2) - r;
+                return {
+                    tag: 'ალგებრული გამოსახულება',
+                    q: `თუ x = ${x}, რას უდრის ${k}(x + 2) - ${r}?`,
+                    ans: val,
+                    hint: `ჩავსვათ x = ${x}: ${k} × (${x} + 2) - ${r} = ${k} × ${x + 2} - ${r} = ${k * (x + 2)} - ${r} = ${val}`
+                };
+            }
+        }
+
+        function startG3Sprint() {
+            clearInterval(g3Sprint.timer);
+            g3Sprint.active = true;
+            g3Sprint.timeLeft = 60;
+            g3Sprint.correctCount = 0;
+            g3Sprint.streak = 0;
+
+            document.getElementById('g3TimerDisplay').textContent = '60 წმ';
+            document.getElementById('g3ScoreDisplay').textContent = '0';
+            document.getElementById('g3StreakDisplay').textContent = '0 🔥';
+            document.getElementById('g3IdleState').classList.add('hidden');
+            document.getElementById('g3ActiveState').classList.remove('hidden');
+            document.getElementById('g3ExplanationBox').classList.add('hidden');
+
+            nextG3Problem();
+            document.getElementById('g3AnswerInput').focus();
+
+            g3Sprint.timer = setInterval(() => {
+                g3Sprint.timeLeft--;
+                document.getElementById('g3TimerDisplay').textContent = `${g3Sprint.timeLeft} წმ`;
+                if (g3Sprint.timeLeft <= 0) {
+                    endG3Sprint();
+                }
+            }, 1000);
+        }
+
+        function nextG3Problem() {
+            const diff = document.getElementById('g3Difficulty').value;
+            g3Sprint.currentProblem = generateAlgebraProblem(diff);
+            document.getElementById('g3TopicTag').textContent = g3Sprint.currentProblem.tag;
+            document.getElementById('g3ProblemText').textContent = g3Sprint.currentProblem.q;
+            document.getElementById('g3AnswerInput').value = '';
+        }
+
+        function submitG3Answer(e) {
+            e.preventDefault();
+            if (!g3Sprint.active) return;
+            const userVal = parseInt(document.getElementById('g3AnswerInput').value, 10);
+            const prob = g3Sprint.currentProblem;
+            const expBox = document.getElementById('g3ExplanationBox');
+            expBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'bg-rose-50', 'border-rose-200', 'text-rose-800');
+
+            if (userVal === prob.ans) {
+                playTone('success');
+                g3Sprint.correctCount++;
+                g3Sprint.streak++;
+                const bonus = g3Sprint.streak >= 3 ? 20 : 10;
+                addPoints(bonus);
+
+                document.getElementById('g3ScoreDisplay').textContent = g3Sprint.correctCount;
+                document.getElementById('g3StreakDisplay').textContent = `${g3Sprint.streak} 🔥`;
+
+                expBox.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+                expBox.innerHTML = `<strong>✅ სწორია!</strong> (+${bonus} ქულა)`;
+
+                if (g3Sprint.correctCount >= 5) {
+                    unlockBadge('algebraChamp');
+                }
+                nextG3Problem();
+            } else {
+                playTone('error');
+                g3Sprint.streak = 0;
+                document.getElementById('g3StreakDisplay').textContent = '0 🔥';
+                expBox.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+                expBox.innerHTML = `<strong>❌ არასწორია!</strong> სწორი პასუხია <strong>${prob.ans}</strong>.<br><span class="text-xs opacity-90">განმარტება: ${prob.hint}</span>`;
+                nextG3Problem();
+            }
+            document.getElementById('g3AnswerInput').focus();
+        }
+
+        function endG3Sprint() {
+            clearInterval(g3Sprint.timer);
+            g3Sprint.active = false;
+            document.getElementById('g3ActiveState').classList.add('hidden');
+            const idle = document.getElementById('g3IdleState');
+            idle.classList.remove('hidden');
+            idle.innerHTML = `
+                <div class="text-5xl mb-3">🏁</div>
+                <h4 class="text-xl font-extrabold text-slate-800 mb-1">დრო ამოიწურა!</h4>
+                <p class="text-sm text-slate-600">შენ სწორად ამოხსენი <strong>${g3Sprint.correctCount}</strong> ალგებრული ამოცანა.</p>
+            `;
+            playTone('coin');
+        }
+
+        // --- MODE B: Cartesian Coordinate Plane Battleship ---
+        let coordState = {
+            ships: [],   // { x, y, found }
+            shots: [],   // { x, y, hit }
+            foundCount: 0
+        };
+
+        function initCoordGame() {
+            coordState.ships = [];
+            coordState.shots = [];
+            coordState.foundCount = 0;
+
+            // Place 4 unique ships across quadrants in [-5, 5] excluding (0,0)
+            while (coordState.ships.length < 4) {
+                const rx = Math.floor(Math.random() * 11) - 5;
+                const ry = Math.floor(Math.random() * 11) - 5;
+                if (rx === 0 && ry === 0) continue;
+                if (!coordState.ships.some(s => s.x === rx && s.y === ry)) {
+                    coordState.ships.push({ x: rx, y: ry, found: false });
+                }
+            }
+
+            document.getElementById('g3ShipsFound').textContent = '0';
+            document.getElementById('g3RadarShots').textContent = '0';
+            document.getElementById('radarFeedback').innerHTML = '> რადარი განახლდა. აირჩიე (X; Y) წერტილი...';
+            drawCoordCanvas();
+        }
+
+        function drawCoordCanvas() {
+            const canvas = document.getElementById('coordCanvas');
+            if (!canvas) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const size = Math.max(280, Math.floor(rect.width - 24));
+            canvas.width = size;
+            canvas.height = size;
+
+            const ctx = canvas.getContext('2d');
+            const pad = 28;
+            const plotSize = size - pad * 2;
+            const step = plotSize / 10; // -5 to +5 => 10 intervals
+            const cx = size / 2;
+            const cy = size / 2;
+
+            // Background
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, size, size);
+
+            // Quadrant subtle labels
+            ctx.font = 'bold 12px "Noto Sans Georgian", sans-serif';
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+            ctx.fillText('I მეოთხედი (+; +)', cx + plotSize * 0.12, cy - plotSize * 0.25);
+            ctx.fillText('II მეოთხედი (-; +)', cx - plotSize * 0.44, cy - plotSize * 0.25);
+            ctx.fillText('III მეოთხედი (-; -)', cx - plotSize * 0.45, cy + plotSize * 0.28);
+            ctx.fillText('IV მეოთხედი (+; -)', cx + plotSize * 0.11, cy + plotSize * 0.28);
+
+            // Grid lines
+            for (let i = -5; i <= 5; i++) {
+                const pos = cx + i * step;
+                ctx.beginPath();
+                ctx.strokeStyle = i === 0 ? '#38bdf8' : 'rgba(148, 163, 184, 0.2)';
+                ctx.lineWidth = i === 0 ? 2 : 1;
+                // Vertical
+                ctx.moveTo(pos, pad);
+                ctx.lineTo(pos, size - pad);
+                // Horizontal
+                ctx.moveTo(pad, pos);
+                ctx.lineTo(size - pad, pos);
+                ctx.stroke();
+
+                // Axis numbers
+                if (i !== 0) {
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.font = '10px sans-serif';
+                    ctx.fillText(i.toString(), pos - 4, cy + 13);
+                    ctx.fillText((-i).toString(), cx + 5, pos + 3);
+                }
+            }
+
+            // Axis labels X and Y
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillText('X', size - pad + 8, cy + 4);
+            ctx.fillText('Y', cx - 4, pad - 8);
+            ctx.fillText('0', cx - 10, cy + 13);
+
+            // Draw Radar Shots
+            coordState.shots.forEach(s => {
+                const px = cx + s.x * step;
+                const py = cy - s.y * step;
+                ctx.beginPath();
+                ctx.arc(px, py, s.hit ? 8 : 5, 0, Math.PI * 2);
+                ctx.fillStyle = s.hit ? '#10b981' : '#f43f5e';
+                ctx.fill();
+                if (s.hit) {
+                    ctx.strokeStyle = '#a7f3d0';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+            });
+        }
+
+        // Allow clicking directly on canvas to populate X and Y inputs
+        document.getElementById('coordCanvas').addEventListener('click', (e) => {
+            const canvas = e.target;
+            const rect = canvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+
+            const size = rect.width;
+            const pad = 28;
+            const plotSize = size - pad * 2;
+            const step = plotSize / 10;
+            const cx = size / 2;
+            const cy = size / 2;
+
+            const gridX = Math.max(-5, Math.min(5, Math.round((clickX - cx) / step)));
+            const gridY = Math.max(-5, Math.min(5, Math.round((cy - clickY) / step)));
+
+            document.getElementById('coordXInput').value = gridX;
+            document.getElementById('coordYInput').value = gridY;
+            fireRadarPulse();
+        });
+
+        function getQuadrantName(x, y) {
+            if (x > 0 && y > 0) return 'I მეოთხედში';
+            if (x < 0 && y > 0) return 'II მეოთხედში';
+            if (x < 0 && y < 0) return 'III მეოთხედში';
+            if (x > 0 && y < 0) return 'IV მეოთხედში';
+            return 'საკოორდინატო ღერძზე';
+        }
+
+        function fireRadarPulse() {
+            const x = parseInt(document.getElementById('coordXInput').value, 10);
+            const y = parseInt(document.getElementById('coordYInput').value, 10);
+            const log = document.getElementById('radarFeedback');
+
+            if (isNaN(x) || isNaN(y) || x < -5 || x > 5 || y < -5 || y > 5) {
+                log.innerHTML = '> ⚠️ შეცდომა: კოორდინატები უნდა იყოს -5-დან 5-მდე!';
+                return;
+            }
+
+            if (coordState.shots.some(s => s.x === x && s.y === y)) {
+                log.innerHTML = `> წერტილი (${x}; ${y}) უკვე შემოწმებულია!`;
+                return;
+            }
+
+            const hitShip = coordState.ships.find(s => s.x === x && s.y === y && !s.found);
+            if (hitShip) {
+                hitShip.found = true;
+                coordState.foundCount++;
+                coordState.shots.push({ x, y, hit: true });
+                playTone('success');
+                addPoints(30, `ხომალდი ნაპოვნია კოორდინატზე (${x}; ${y})!`);
+                document.getElementById('g3ShipsFound').textContent = coordState.foundCount;
+                log.innerHTML = `> 🎯 მოხვდა! ხომალდი აღმოჩენილია წერტილზე (${x}; ${y}) (${getQuadrantName(x, y)})!`;
+
+                if (coordState.foundCount === 4) {
+                    unlockBadge('coordExplorer');
+                    log.innerHTML += '<br>> 🏆 გილოცავ! ოთხივე ხომალდი ნაპოვნია!';
+                }
+            } else {
+                coordState.shots.push({ x, y, hit: false });
+                playTone('step');
+                // Find closest unfound ship for educational hint
+                const remaining = coordState.ships.filter(s => !s.found);
+                let hint = 'ყველა ხომალდი ნაპოვნია!';
+                if (remaining.length > 0) {
+                    remaining.sort((a, b) => (Math.abs(a.x - x) + Math.abs(a.y - y)) - (Math.abs(b.x - x) + Math.abs(b.y - y)));
+                    const closest = remaining[0];
+                    const dist = Math.round(Math.hypot(closest.x - x, closest.y - y) * 10) / 10;
+                    hint = `უახლოესი სამიზნე ${getQuadrantName(closest.x, closest.y)}ა (მანძილი ≈ ${dist}).`;
+                }
+                log.innerHTML = `> 🌊 აცდა (${x}; ${y}). მინიშნება: ${hint}`;
+            }
+
+            document.getElementById('g3RadarShots').textContent = coordState.shots.length;
+            drawCoordCanvas();
+        }
+
+        // Responsive redraw for coordinate canvas
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('g3CoordsContainer').classList.contains('hidden')) {
+                drawCoordCanvas();
+            }
+        });
+
+        /* ==========================================================================
+           5. INITIALIZE APP ON LOAD
+           ========================================================================== */
+        window.onload = function () {
+            loadState();
+            initG1Level(0);
+            initG2Level(0);
+            initCoordGame();
+        };
+    </script>
+</body>
+</html>
